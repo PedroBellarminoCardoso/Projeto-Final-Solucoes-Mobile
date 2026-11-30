@@ -1,7 +1,8 @@
-import React, { forwardRef, useState } from 'react';
+import React, { forwardRef, useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, TextInputProps, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { fonts } from '../theme/fonts';
 
 interface AuthInputProps extends TextInputProps {
@@ -28,6 +29,8 @@ export const AuthInput = forwardRef<TextInput, AuthInputProps>(function AuthInpu
   },
   ref
 ) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [focused, setFocused] = useState(false);
   const [hidePassword, setHidePassword] = useState(true);
 
@@ -83,7 +86,7 @@ export const AuthInput = forwardRef<TextInput, AuthInputProps>(function AuthInpu
   );
 });
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   fieldLabel: {
     color: colors.text,
     fontFamily: fonts.semibold,
@@ -110,7 +113,7 @@ const styles = StyleSheet.create({
     elevation: 2
   },
   inputBoxError: {
-    backgroundColor: '#FFF8F8',
+    backgroundColor: colors.errorSurface,
     borderColor: colors.expense
   },
   inputIcon: {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Screen } from '../components/Screen';
@@ -7,13 +7,16 @@ import { Card } from '../components/Card';
 import { ExpenseDonut } from '../components/ExpenseDonut';
 import { useFinance } from '../contexts/FinanceContext';
 import { getTotals } from '../utils/calculations';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { formatCurrency } from '../utils/currency';
 import { getCategoryMeta } from '../utils/categories';
 import { getMonthLongName, getMonthShortName, isSameMonth, shiftMonth } from '../utils/date';
 import { fonts } from '../theme/fonts';
 
 export function ReportsScreen({ navigation }: any) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { transactions, selectedMonth, changeMonth, hideValues } = useFinance();
 
   const monthTransactions = transactions.filter(t => isSameMonth(t.date, selectedMonth));
@@ -197,7 +200,7 @@ export function ReportsScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   heroCard: {
     backgroundColor: colors.primary,
     borderRadius: 20,
@@ -301,7 +304,7 @@ const styles = StyleSheet.create({
   highlightTitle: {
     fontSize: 12.5,
     fontFamily: fonts.bold,
-    color: colors.primaryDark
+    color: colors.primaryText
   },
   highlightSub: {
     fontSize: 11.5,
@@ -414,7 +417,7 @@ const styles = StyleSheet.create({
   insightTitlePurple: {
     fontSize: 13.5,
     fontFamily: fonts.bold,
-    color: colors.primaryDark,
+    color: colors.primaryText,
     marginBottom: 3
   },
   insightTitleAmber: {

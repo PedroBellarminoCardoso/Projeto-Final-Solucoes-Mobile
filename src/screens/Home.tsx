@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { FadeValue } from '../components/FadeValue';
@@ -14,7 +14,8 @@ import { getTotals } from '../utils/calculations';
 import { getMonthLongName, isSameMonth } from '../utils/date';
 import { formatCurrency } from '../utils/currency';
 import { getCategoryMeta } from '../utils/categories';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useSettings, useTheme } from '../contexts/SettingsContext';
 
 function formatRange(days: number[], monthLabel: string): string {
   if (days.length === 0) return '';
@@ -26,6 +27,9 @@ function formatRange(days: number[], monthLabel: string): string {
 }
 
 export function HomeScreen({ navigation }: any) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { notificationsEnabled } = useSettings();
   const {
     transactions,
     selectedMonth,
@@ -86,13 +90,23 @@ export function HomeScreen({ navigation }: any) {
       title="Olá, Estudante"
       subtitle="Seu dinheiro, sem complicação."
       rightAction={
-        <TouchableOpacity
-          onPress={() => navigation.navigate('Notifications')}
-          style={styles.bellButton}
-        >
-          <Feather name="bell" size={18} color={colors.primary} />
-          {unreadCount > 0 && <View style={styles.bellDot} />}
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Notifications')}
+            style={styles.bellButton}
+          >
+            <Feather name="bell" size={18} color={colors.primary} />
+            {notificationsEnabled && unreadCount > 0 && <View style={styles.bellDot} />}
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Settings')}
+            style={[styles.bellButton, styles.settingsButton]}
+            accessibilityRole="button"
+            accessibilityLabel="Configurações"
+          >
+            <Feather name="settings" size={18} color={colors.primary} />
+          </TouchableOpacity>
+        </View>
       }
     >
       <MonthSelector month={selectedMonth} onPrev={() => changeMonth(-1)} onNext={() => changeMonth(1)} />
@@ -118,7 +132,7 @@ export function HomeScreen({ navigation }: any) {
           style={styles.quickIncome}
           onPress={() => navigation.navigate('Adicionar', { initialType: 'income' })}
         >
-          <Feather name="plus" size={16} color={colors.primaryDark} />
+          <Feather name="plus" size={16} color={colors.primaryText} />
           <Text style={styles.quickIncomeText}>Nova receita</Text>
         </TouchableOpacity>
       </View>
@@ -217,7 +231,14 @@ export function HomeScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center'
+  },
+  settingsButton: {
+    marginLeft: 8
+  },
   bellButton: {
     width: 40,
     height: 40,
@@ -270,7 +291,7 @@ const styles = StyleSheet.create({
     marginLeft: 5
   },
   quickIncomeText: {
-    color: colors.primaryDark,
+    color: colors.primaryText,
     fontFamily: fonts.bold,
     fontSize: 13.5,
     marginLeft: 6

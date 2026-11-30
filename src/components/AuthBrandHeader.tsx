@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { AppLogo } from './AppLogo';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { fonts } from '../theme/fonts';
 
 interface AuthBrandHeaderProps {
@@ -23,6 +24,8 @@ export function AuthBrandHeader({
   onSelectLogin,
   onSelectCadastro
 }: AuthBrandHeaderProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const isLogin = activeMode === 'login';
 
   return (
@@ -64,7 +67,7 @@ export function AuthBrandHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   brandCard: {
     flexDirection: 'row',
     alignItems: 'center',

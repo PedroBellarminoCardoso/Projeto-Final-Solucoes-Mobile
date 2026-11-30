@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Screen } from '../components/Screen';
 import { Card } from '../components/Card';
 import { useFinance } from '../contexts/FinanceContext';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { formatCurrency } from '../utils/currency';
 import { isSameMonth } from '../utils/date';
 import { fonts } from '../theme/fonts';
@@ -21,6 +22,8 @@ interface NotificationItem {
 }
 
 export function NotificationsScreen({ navigation }: any) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { transactions, selectedMonth, categoryBudgets, readNotifications, markAllNotificationsRead } = useFinance();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
@@ -186,7 +189,7 @@ export function NotificationsScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   checkAllBtn: {
     width: 38,
     height: 38,

@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Screen } from '../components/Screen';
 import { MonthSelector } from '../components/MonthSelector';
 import { Card } from '../components/Card';
 import { useFinance } from '../contexts/FinanceContext';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { formatCurrency } from '../utils/currency';
 import { getCategoryMeta } from '../utils/categories';
 import { isSameMonth } from '../utils/date';
 import { fonts } from '../theme/fonts';
 
 export function CategoriesScreen({ navigation }: any) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { transactions, selectedMonth, changeMonth, hideValues } = useFinance();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
@@ -137,7 +140,7 @@ export function CategoriesScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   plusButton: {
     width: 38,
     height: 38,
@@ -285,6 +288,6 @@ const styles = StyleSheet.create({
   expandedAvg: {
     fontSize: 11.5,
     fontFamily: fonts.regular,
-    color: colors.primaryDark
+    color: colors.primaryText
   }
 });

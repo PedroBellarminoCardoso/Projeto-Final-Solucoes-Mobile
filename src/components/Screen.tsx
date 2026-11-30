@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { fonts } from '../theme/fonts';
 
 interface ScreenProps {
@@ -14,6 +15,8 @@ interface ScreenProps {
 }
 
 export function Screen({ title, subtitle, overline, onBack, rightAction, children }: ScreenProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <ScrollView
       style={styles.scroll}
@@ -41,7 +44,7 @@ export function Screen({ title, subtitle, overline, onBack, rightAction, childre
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   scroll: {
     flex: 1,
     backgroundColor: colors.background

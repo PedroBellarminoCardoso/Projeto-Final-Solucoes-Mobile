@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, Text, View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -16,13 +16,18 @@ import { BudgetsScreen } from './src/screens/Budgets';
 import { ReportsScreen } from './src/screens/Reports';
 import { CategoriesScreen } from './src/screens/CategoriesModal';
 import { NotificationsScreen } from './src/screens/NotificationsModal';
-import { colors } from './src/theme/colors';
+import { SettingsScreen } from './src/screens/Settings';
+import { FilterTransactionsScreen } from './src/screens/FilterTransactions';
+import { SettingsProvider, useSettings } from './src/contexts/SettingsContext';
+import { ThemeColors } from './src/theme/colors';
 import { fonts } from './src/theme/fonts';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 function MainTabs() {
+  const { colors } = useSettings();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <Tab.Navigator
       initialRouteName="Início"
@@ -65,8 +70,24 @@ function MainTabs() {
 
 function AppNavigation() {
   const { loading } = useFinance();
+  const { loaded, isDark, colors } = useSettings();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const navigationTheme = useMemo(() => {
+    const base = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: colors.primary,
+        background: colors.background,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.border
+      }
+    };
+  }, [isDark, colors]);
 
-  if (loading) {
+  if (loading || !loaded) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -76,15 +97,29 @@ function AppNavigation() {
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={navigationTheme}>
       <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="Cadastro" component={CadastroScreen} />
         <Stack.Screen name="MainTabs" component={MainTabs} />
         <Stack.Screen name="Categories" component={CategoriesScreen} />
         <Stack.Screen name="Notifications" component={NotificationsScreen} />
+        <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="FilterTransactions" component={FilterTransactionsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
+  );
+}
+
+function AppContent() {
+  const { isDark, colors } = useSettings();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.background} />
+      <AppNavigation />
+    </SafeAreaView>
   );
 }
 
@@ -94,17 +129,16 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <FinanceProvider>
-        <SafeAreaView style={styles.safe} edges={['top']}>
-          <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
-          <AppNavigation />
-        </SafeAreaView>
-      </FinanceProvider>
+      <SettingsProvider>
+        <FinanceProvider>
+          <AppContent />
+        </FinanceProvider>
+      </SettingsProvider>
     </SafeAreaProvider>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.background

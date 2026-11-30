@@ -10,6 +10,7 @@ import {
 } from '../services/storage';
 import { DEFAULT_CATEGORY_BUDGETS } from '../utils/categories';
 import { shiftMonth } from '../utils/date';
+import { getDefaultFilters, isDefaultFilters, TransactionFilters } from '../utils/filters';
 
 interface FinanceContextValue {
   transactions: Transaction[];
@@ -26,6 +27,10 @@ interface FinanceContextValue {
   markAllNotificationsRead: (ids: string[]) => void;
   hideValues: boolean;
   toggleHideValues: () => void;
+  filters: TransactionFilters;
+  filtersApplied: boolean;
+  applyFilters: (filters: TransactionFilters) => void;
+  clearFilters: () => void;
 }
 
 const FinanceContext = createContext<FinanceContextValue | undefined>(undefined);
@@ -41,6 +46,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [readNotifications, setReadNotifications] = useState<string[]>([]);
   const [hideValues, setHideValues] = useState(false);
+  const [filters, setFilters] = useState<TransactionFilters>(() => getDefaultFilters());
+  const [filtersApplied, setFiltersApplied] = useState(false);
 
   const carregarDados = async () => {
     try {
@@ -103,6 +110,16 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     setHideValues(!hideValues);
   };
 
+  const applyFilters = (next: TransactionFilters) => {
+    setFilters(next);
+    setFiltersApplied(!isDefaultFilters(next));
+  };
+
+  const clearFilters = () => {
+    setFilters(getDefaultFilters());
+    setFiltersApplied(false);
+  };
+
   return (
     <FinanceContext.Provider
       value={{
@@ -119,7 +136,11 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         readNotifications,
         markAllNotificationsRead,
         hideValues,
-        toggleHideValues
+        toggleHideValues,
+        filters,
+        filtersApplied,
+        applyFilters,
+        clearFilters
       }}
     >
       {children}
