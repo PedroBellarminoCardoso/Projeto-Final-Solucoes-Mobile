@@ -11,6 +11,7 @@ import { fonts } from '../theme/fonts';
 
 interface TransactionCardProps {
   item: Transaction;
+  onEdit?: (item: Transaction) => void;
   onDelete?: (id: string) => void;
   hideValues?: boolean;
   grouped?: boolean;
@@ -19,6 +20,7 @@ interface TransactionCardProps {
 
 export function TransactionCard({
   item,
+  onEdit,
   onDelete,
   hideValues = false,
   grouped = false,
@@ -26,12 +28,13 @@ export function TransactionCard({
 }: TransactionCardProps) {
   const isIncome = item.type === 'income';
   const meta = getCategoryMeta(item.category);
+  const iconName = item.categoryIcon || meta.icon;
 
   return (
     <View style={[grouped ? styles.groupedRow : styles.card, showDivider && styles.dividerBottom]}>
       <View style={[styles.iconBox, { backgroundColor: isIncome ? colors.softGreen : colors.softPurple }]}>
         <Feather
-          name={meta.icon as any}
+          name={iconName as any}
           size={17}
           color={isIncome ? colors.income : colors.primary}
         />
@@ -53,11 +56,21 @@ export function TransactionCard({
           hidden={hideValues}
           style={[styles.amount, { color: isIncome ? colors.income : colors.text }]}
         />
-        {!!onDelete && (
-          <TouchableOpacity onPress={() => onDelete(item.id)} style={styles.deleteBtn}>
-            <Feather name="trash-2" size={12} color={colors.muted} />
-            <Text style={styles.delete}>Excluir</Text>
-          </TouchableOpacity>
+        {(!!onEdit || !!onDelete) && (
+          <View style={styles.actionsRow}>
+            {!!onEdit && (
+              <TouchableOpacity onPress={() => onEdit(item)} style={styles.editBtn}>
+                <Feather name="edit-2" size={12} color={colors.primary} />
+                <Text style={styles.editText}>Editar</Text>
+              </TouchableOpacity>
+            )}
+            {!!onDelete && (
+              <TouchableOpacity onPress={() => onDelete(item.id)} style={styles.deleteBtn}>
+                <Feather name="trash-2" size={12} color={colors.muted} />
+                <Text style={styles.delete}>Excluir</Text>
+              </TouchableOpacity>
+            )}
+          </View>
         )}
       </View>
     </View>
@@ -116,15 +129,30 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontFamily: fonts.regular
   },
-  deleteBtn: {
+  actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 4
+  },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 10
+  },
+  editText: {
+    color: colors.primary,
+    fontSize: 11,
+    marginLeft: 3,
+    fontFamily: fonts.bold
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center'
   },
   delete: {
     color: colors.muted,
     fontSize: 11,
     marginLeft: 3,
     fontFamily: fonts.regular
-  },
+  }
 });

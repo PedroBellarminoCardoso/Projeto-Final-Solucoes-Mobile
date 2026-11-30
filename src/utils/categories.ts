@@ -1,3 +1,5 @@
+import { Category } from '../types/Category';
+
 export interface CategoryMeta {
   name: string;
   icon: string;
@@ -41,6 +43,16 @@ const categoryLookup: Record<string, CategoryMeta> = [
   if (!acc[item.name]) acc[item.name] = item;
   return acc;
 }, {});
+
+export function registerDynamicCategories(items: Category[]): void {
+  items.forEach(cat => {
+    categoryLookup[cat.name] = {
+      name: cat.name,
+      icon: cat.icon || 'tag',
+      color: cat.color || '#6D38E8'
+    };
+  });
+}
 
 export function getCategoryMeta(name: string): CategoryMeta {
   return categoryLookup[name] || { name, icon: 'tag', color: '#6D38E8' };

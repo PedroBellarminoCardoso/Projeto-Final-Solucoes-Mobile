@@ -12,9 +12,6 @@ interface AuthInputProps extends TextInputProps {
   containerStyle?: object;
 }
 
-/**
- * Campo de formulário padrão de autenticação com fundo suave, destaque no foco e suporte a senha.
- */
 export const AuthInput = forwardRef<TextInput, AuthInputProps>(function AuthInput(
   {
     label,
@@ -102,12 +99,7 @@ const styles = StyleSheet.create({
   },
   inputBoxFocused: {
     backgroundColor: colors.surface,
-    borderColor: colors.primary,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 2
+    borderColor: colors.primary
   },
   inputBoxError: {
     backgroundColor: '#FFF8F8',

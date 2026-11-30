@@ -41,7 +41,7 @@ export function AuthLayout({
   return (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.root}>
         <View style={styles.backdropLayer} pointerEvents="none">
@@ -143,10 +143,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
     paddingHorizontal: 20,
-    paddingTop: 22,
-    paddingBottom: 28
+    paddingTop: 24,
+    paddingBottom: 40
   },
   hero: {
     alignItems: 'center',

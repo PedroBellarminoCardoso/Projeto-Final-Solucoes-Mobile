@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Screen } from '../components/Screen';
 import { MonthSelector } from '../components/MonthSelector';
@@ -13,6 +13,7 @@ import { fonts } from '../theme/fonts';
 
 export function BudgetsScreen({ navigation }: any) {
   const {
+    categories,
     transactions,
     selectedMonth,
     changeMonth,
@@ -42,10 +43,15 @@ export function BudgetsScreen({ navigation }: any) {
   const overallPercent = monthlyLimit > 0 ? (totalSpent / monthlyLimit) * 100 : 0;
   const overallRemaining = monthlyLimit - totalSpent;
 
+  const customExpenseNames = categories
+    .filter(c => c.type === 'expense' && c.active && !c.isDefault)
+    .map(c => c.name);
+
   const categoryNames = Array.from(
     new Set([
       ...Object.keys(categoryBudgets),
-      ...EXPENSE_CATEGORIES.slice(0, 6).map(c => c.name)
+      ...EXPENSE_CATEGORIES.slice(0, 6).map(c => c.name),
+      ...customExpenseNames
     ])
   );
 
@@ -66,18 +72,30 @@ export function BudgetsScreen({ navigation }: any) {
 
   const handleSaveOverall = async () => {
     const parsed = Number(overallDraft.replace(/\./g, '').replace(',', '.'));
-    if (Number.isFinite(parsed) && parsed > 0) {
-      await updateMonthlyLimit(parsed);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      Alert.alert('Atenção', 'Informe um limite mensal maior que zero.');
+      return;
     }
-    setEditingOverall(false);
+    try {
+      await updateMonthlyLimit(parsed);
+      setEditingOverall(false);
+    } catch (err: any) {
+      Alert.alert('Erro', err?.message || 'Não foi possível salvar o limite mensal.');
+    }
   };
 
   const handleSaveCategory = async (name: string) => {
     const parsed = Number(categoryDraft.replace(/\./g, '').replace(',', '.'));
-    if (Number.isFinite(parsed) && parsed > 0) {
-      await updateCategoryBudget(name, parsed);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      Alert.alert('Atenção', 'Informe um limite maior que zero.');
+      return;
     }
-    setEditingCategory(null);
+    try {
+      await updateCategoryBudget(name, parsed);
+      setEditingCategory(null);
+    } catch (err: any) {
+      Alert.alert('Erro', err?.message || 'Não foi possível salvar o limite da categoria.');
+    }
   };
 
   const mask = (v: number) => (hideValues ? 'R$ •••' : formatCurrency(v));
@@ -91,7 +109,6 @@ export function BudgetsScreen({ navigation }: any) {
     >
       <MonthSelector month={selectedMonth} onPrev={() => changeMonth(-1)} onNext={() => changeMonth(1)} />
 
-      {/* Limite geral do mês */}
       <Card>
         <View style={styles.cardHeader}>
           <Text style={styles.caption}>Limite geral do mês</Text>
@@ -160,7 +177,6 @@ export function BudgetsScreen({ navigation }: any) {
         </View>
       </Card>
 
-      {/* Banner de atenção */}
       {!!alertCategory && (
         <View style={styles.alertBanner}>
           <Feather
@@ -478,5 +494,5 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginTop: 8,
     fontFamily: fonts.regular
-  },
+  }
 });

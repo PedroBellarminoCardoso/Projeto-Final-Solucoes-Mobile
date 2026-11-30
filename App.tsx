@@ -16,6 +16,7 @@ import { BudgetsScreen } from './src/screens/Budgets';
 import { ReportsScreen } from './src/screens/Reports';
 import { CategoriesScreen } from './src/screens/CategoriesModal';
 import { NotificationsScreen } from './src/screens/NotificationsModal';
+import { ProfileScreen } from './src/screens/Profile';
 import { colors } from './src/theme/colors';
 import { fonts } from './src/theme/fonts';
 
@@ -64,7 +65,7 @@ function MainTabs() {
 }
 
 function AppNavigation() {
-  const { loading } = useFinance();
+  const { loading, authenticated } = useFinance();
 
   if (loading) {
     return (
@@ -77,19 +78,24 @@ function AppNavigation() {
 
   return (
     <NavigationContainer>
-      <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="Login" component={LoginScreen} />
-        <Stack.Screen name="Cadastro" component={CadastroScreen} />
-        <Stack.Screen name="MainTabs" component={MainTabs} />
-        <Stack.Screen name="Categories" component={CategoriesScreen} />
-        <Stack.Screen name="Notifications" component={NotificationsScreen} />
-      </Stack.Navigator>
+      {authenticated ? (
+        <Stack.Navigator initialRouteName="MainTabs" screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="MainTabs" component={MainTabs} />
+          <Stack.Screen name="Categories" component={CategoriesScreen} />
+          <Stack.Screen name="Notifications" component={NotificationsScreen} />
+          <Stack.Screen name="Profile" component={ProfileScreen} />
+        </Stack.Navigator>
+      ) : (
+        <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Login" component={LoginScreen} />
+          <Stack.Screen name="Cadastro" component={CadastroScreen} />
+        </Stack.Navigator>
+      )}
     </NavigationContainer>
   );
 }
 
 export default function App() {
-  // Fontes carregadas uma vez para o app inteiro (sem bloquear a tela).
   useFonts({ Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
 
   return (

@@ -63,7 +63,6 @@ export function ReportsScreen({ navigation }: any) {
     >
       <MonthSelector month={selectedMonth} onPrev={() => changeMonth(-1)} onNext={() => changeMonth(1)} />
 
-      {/* Card roxo resumo */}
       <View style={styles.heroCard}>
         <View style={styles.heroHeader}>
           <Text style={styles.heroOverline}>Seu mês em uma conta</Text>
@@ -80,7 +79,6 @@ export function ReportsScreen({ navigation }: any) {
         </Text>
       </View>
 
-      {/* Distribuição dos gastos */}
       <Card title="Distribuição dos gastos">
         {categoryEntries.length === 0 ? (
           <Text style={styles.emptyText}>Ainda não há despesas neste mês para analisar.</Text>
@@ -111,7 +109,6 @@ export function ReportsScreen({ navigation }: any) {
         )}
       </Card>
 
-      {/* Seu ritmo nos meses */}
       <Card title="Seu ritmo nos meses">
         <View style={styles.rhythmLegendRow}>
           <View style={styles.rhythmLegendItem}>
@@ -157,7 +154,6 @@ export function ReportsScreen({ navigation }: any) {
         </View>
       </Card>
 
-      {/* Insights */}
       <Text style={styles.insightsHeading}>O que os números contam</Text>
 
       <View style={styles.insightPurpleCard}>
@@ -239,44 +235,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: fonts.regular
   },
-  distRow: {
-    marginBottom: 12
-  },
-  distLabelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 5
-  },
-  legendLeft: {
-    flexDirection: 'row',
-    alignItems: 'center'
-  },
   legendDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
     marginRight: 7
-  },
-  legendName: {
-    fontSize: 12.5,
-    color: colors.textSecondary,
-    fontFamily: fonts.bold
-  },
-  legendPct: {
-    fontSize: 12,
-    fontFamily: fonts.regular,
-    color: colors.text
-  },
-  track: {
-    height: 7,
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 6,
-    overflow: 'hidden'
-  },
-  fill: {
-    height: 7,
-    borderRadius: 6
   },
   highlightPill: {
     marginTop: 6,
@@ -428,5 +391,5 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     lineHeight: 17,
     fontFamily: fonts.regular
-  },
+  }
 });

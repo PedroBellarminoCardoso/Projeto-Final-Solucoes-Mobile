@@ -15,7 +15,8 @@
       "bundleIdentifier": "com.exemplo.cademeudinheiro"
     },
     "plugins": [
-      "expo-font"
+      "expo-font",
+      "expo-sqlite"
     ]
   }
 }

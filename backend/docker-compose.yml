@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: solucoesmobile-postgres
+    environment:
+      POSTGRES_DB: solucoesmobile
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: roota
+    ports:
+      - "5432:5432"
+    volumes:
+      - solucoesmobile_pgdata:/var/lib/postgresql/data
+
+volumes:
+  solucoesmobile_pgdata:

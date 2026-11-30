@@ -31,8 +31,22 @@ export function TransactionsScreen({ navigation }: any) {
   const confirmDelete = (id: string) => {
     Alert.alert('Excluir movimentação', 'Deseja realmente excluir este registro?', [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Excluir', style: 'destructive', onPress: () => removeTransaction(id) }
+      {
+        text: 'Excluir',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await removeTransaction(id);
+          } catch (err: any) {
+            Alert.alert('Erro', err?.message || 'Não foi possível excluir a movimentação.');
+          }
+        }
+      }
     ]);
+  };
+
+  const handleEdit = (item: Transaction) => {
+    navigation.navigate('Adicionar', { transaction: item });
   };
 
   const monthTransactions = transactions.filter(t => isSameMonth(t.date, selectedMonth));
@@ -177,6 +191,7 @@ export function TransactionsScreen({ navigation }: any) {
       renderItem={({ item }) => (
         <TransactionCard
           item={item}
+          onEdit={handleEdit}
           onDelete={confirmDelete}
           hideValues={hideValues}
         />

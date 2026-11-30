@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { Screen } from '../components/Screen';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { useFinance } from '../contexts/FinanceContext';
-import { TransactionType } from '../types/Transaction';
+import { Transaction, TransactionType } from '../types/Transaction';
 import { colors } from '../theme/colors';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../utils/categories';
 import { formatSlashDate, parseSlashDateToIso } from '../utils/date';
@@ -19,33 +19,54 @@ interface FormState {
 }
 
 export function AddTransactionScreen({ navigation, route }: any) {
-  const { addTransaction } = useFinance();
-  const routeType: TransactionType = route?.params?.initialType || 'expense';
+  const { categories, addTransaction, updateTransaction } = useFinance();
+  const editingTx: Transaction | null = route?.params?.transaction || null;
+  const routeType: TransactionType = editingTx?.type || route?.params?.initialType || 'expense';
+
+  const expenseCategories = categories.filter(c => c.type === 'expense' && c.active);
+  const incomeCategories = categories.filter(c => c.type === 'income' && c.active);
+
+  const defaultCategoryFor = (type: TransactionType) => {
+    const list = type === 'income' ? incomeCategories : expenseCategories;
+    if (list.length > 0) return list[0].name;
+    return type === 'income' ? INCOME_CATEGORIES[0].name : EXPENSE_CATEGORIES[0].name;
+  };
 
   const [formData, setFormData] = useState<FormState>({
     type: routeType,
-    amount: '',
-    category: routeType === 'income' ? INCOME_CATEGORIES[0].name : EXPENSE_CATEGORIES[0].name,
-    description: '',
-    dateInput: formatSlashDate(new Date().toISOString().slice(0, 10))
+    amount: editingTx ? String(editingTx.amount).replace('.', ',') : '',
+    category: editingTx?.category || defaultCategoryFor(routeType),
+    description: editingTx?.description || '',
+    dateInput: formatSlashDate(editingTx?.date || new Date().toISOString().slice(0, 10))
   });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (route?.params?.initialType) {
+    if (editingTx) {
+      setFormData({
+        type: editingTx.type,
+        amount: String(editingTx.amount).replace('.', ','),
+        category: editingTx.category,
+        description: editingTx.description,
+        dateInput: formatSlashDate(editingTx.date)
+      });
+    } else if (route?.params?.initialType) {
       const nextType: TransactionType = route.params.initialType;
       setFormData({
-        ...formData,
         type: nextType,
-        category: nextType === 'income' ? INCOME_CATEGORIES[0].name : EXPENSE_CATEGORIES[0].name
+        amount: '',
+        category: defaultCategoryFor(nextType),
+        description: '',
+        dateInput: formatSlashDate(new Date().toISOString().slice(0, 10))
       });
     }
-  }, [route?.params?.initialType]);
+  }, [editingTx?.id, route?.params?.initialType]);
 
   const handleSwitchType = (nextType: TransactionType) => {
     setFormData({
       ...formData,
       type: nextType,
-      category: nextType === 'income' ? INCOME_CATEGORIES[0].name : EXPENSE_CATEGORIES[0].name
+      category: defaultCategoryFor(nextType)
     });
   };
 
@@ -63,39 +84,72 @@ export function AddTransactionScreen({ navigation, route }: any) {
     }
 
     const parsedDate = parseSlashDateToIso(formData.dateInput) || new Date().toISOString().slice(0, 10);
+    const chosenCat = categories.find(c => c.name === formData.category && c.type === formData.type);
+    const numericCatId = chosenCat && /^\d+$/.test(chosenCat.id) ? Number(chosenCat.id) : undefined;
 
-    await addTransaction({
-      description: formData.description.trim(),
-      amount: value,
-      type: formData.type,
-      category: formData.category,
-      date: parsedDate
-    });
+    try {
+      setSaving(true);
+      const payload = {
+        categoryId: numericCatId,
+        description: formData.description.trim(),
+        amount: value,
+        type: formData.type,
+        category: formData.category,
+        date: parsedDate
+      };
 
-    Alert.alert('Sucesso', formData.type === 'expense' ? 'Despesa salva!' : 'Receita salva!');
-    setFormData({
-      ...formData,
-      amount: '',
-      description: ''
-    });
-    navigation.navigate('Extrato');
+      if (editingTx) {
+        await updateTransaction(editingTx.id, payload);
+        Alert.alert('Sucesso', 'Movimentação atualizada!');
+        navigation.setParams({ transaction: null });
+      } else {
+        await addTransaction(payload);
+        Alert.alert('Sucesso', formData.type === 'expense' ? 'Despesa salva!' : 'Receita salva!');
+      }
+
+      setFormData({
+        ...formData,
+        amount: '',
+        description: ''
+      });
+      navigation.navigate('Extrato');
+    } catch (err: any) {
+      Alert.alert('Erro', err?.message || 'Não foi possível salvar a movimentação.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const isExpense = formData.type === 'expense';
-  const availableCategories = isExpense ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+  const availableCategories =
+    isExpense
+      ? expenseCategories.length > 0
+        ? expenseCategories
+        : EXPENSE_CATEGORIES
+      : incomeCategories.length > 0
+        ? incomeCategories
+        : INCOME_CATEGORIES;
 
   return (
     <Screen
-      title={isExpense ? 'Nova despesa' : 'Nova receita'}
+      title={editingTx ? 'Editar movimentação' : isExpense ? 'Nova despesa' : 'Nova receita'}
       subtitle={isExpense ? 'Anotou, ficou mais fácil cuidar.' : 'Uma entrada a mais, um respiro no mês.'}
-      onBack={() => navigation.goBack()}
+      onBack={() => {
+        if (editingTx) navigation.setParams({ transaction: null });
+        navigation.goBack();
+      }}
       rightAction={
-        <TouchableOpacity onPress={() => navigation.navigate('Início')} style={styles.closeButton}>
+        <TouchableOpacity
+          onPress={() => {
+            if (editingTx) navigation.setParams({ transaction: null });
+            navigation.navigate('Início');
+          }}
+          style={styles.closeButton}
+        >
           <Feather name="x" size={18} color={colors.text} />
         </TouchableOpacity>
       }
     >
-      {/* Segmented toggle */}
       <View style={styles.segmentedControl}>
         <TouchableOpacity
           onPress={() => handleSwitchType('expense')}
@@ -113,7 +167,6 @@ export function AddTransactionScreen({ navigation, route }: any) {
         </TouchableOpacity>
       </View>
 
-      {/* Card de valor */}
       <View style={[styles.amountCard, isExpense ? styles.amountCardExpense : styles.amountCardIncome]}>
         <Text style={[styles.amountPrompt, isExpense ? styles.promptExpense : styles.promptIncome]}>
           {isExpense ? 'Quanto você gastou?' : 'Quanto você recebeu?'}
@@ -134,7 +187,6 @@ export function AddTransactionScreen({ navigation, route }: any) {
         </Text>
       </View>
 
-      {/* Grade de categorias */}
       <Text style={styles.sectionLabel}>Categoria</Text>
       <View style={styles.categoryGrid}>
         {availableCategories.map(item => {
@@ -162,7 +214,6 @@ export function AddTransactionScreen({ navigation, route }: any) {
         })}
       </View>
 
-      {/* Descrição */}
       <Text style={styles.sectionLabel}>Descrição</Text>
       <TextInput
         value={formData.description}
@@ -172,7 +223,6 @@ export function AddTransactionScreen({ navigation, route }: any) {
         style={styles.input}
       />
 
-      {/* Data */}
       <Text style={styles.sectionLabel}>{isExpense ? 'Data da despesa' : 'Data da receita'}</Text>
       <View style={styles.dateInputBox}>
         <TextInput
@@ -187,12 +237,23 @@ export function AddTransactionScreen({ navigation, route }: any) {
 
       <View style={styles.draftRow}>
         <Feather name="info" size={13} color={colors.muted} />
-        <Text style={styles.draftText}>Rascunho • Ainda não incluído no seu saldo.</Text>
+        <Text style={styles.draftText}>
+          {editingTx ? 'Editando lançamento salvo no banco.' : 'Rascunho • Ainda não incluído no seu saldo.'}
+        </Text>
       </View>
 
       <PrimaryButton
-        title={isExpense ? 'Salvar despesa' : 'Salvar receita'}
+        title={
+          saving
+            ? 'Salvando...'
+            : editingTx
+              ? 'Salvar alterações'
+              : isExpense
+                ? 'Salvar despesa'
+                : 'Salvar receita'
+        }
         icon="check"
+        disabled={saving}
         onPress={handleSave}
       />
 
@@ -387,5 +448,5 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginLeft: 5,
     fontFamily: fonts.regular
-  },
+  }
 });

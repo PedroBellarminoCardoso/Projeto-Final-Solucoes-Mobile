@@ -27,15 +27,17 @@ function formatRange(days: number[], monthLabel: string): string {
 
 export function HomeScreen({ navigation }: any) {
   const {
+    user,
     transactions,
     selectedMonth,
     changeMonth,
-    categoryBudgets,
     monthlyLimit,
-    readNotifications,
+    notifications,
     hideValues,
     toggleHideValues
   } = useFinance();
+
+  const firstName = user?.name ? user.name.trim().split(' ')[0] : 'Estudante';
 
   const monthTransactions = transactions.filter(t => isSameMonth(t.date, selectedMonth));
   const totals = getTotals(monthTransactions);
@@ -59,17 +61,7 @@ export function HomeScreen({ navigation }: any) {
       color: getCategoryMeta(name).color || colors.chartPalette[index % colors.chartPalette.length]
     }));
 
-  // Calcula notificações não lidas para o sino
-  const unreadIds: string[] = [];
-  Object.entries(categoryBudgets).forEach(([cat, limit]) => {
-    const spent = categoryTotals[cat] || 0;
-    const pct = limit > 0 ? (spent / limit) * 100 : 0;
-    if (pct > 100) unreadIds.push(`exceeded-${cat}`);
-    else if (pct >= 85) unreadIds.push(`near-${cat}`);
-  });
-  const latestIncome = monthTransactions.find(t => t.type === 'income');
-  if (latestIncome) unreadIds.push(`income-${latestIncome.id}`);
-  const unreadCount = unreadIds.filter(id => !readNotifications.includes(id)).length;
+  const unreadCount = notifications.filter(n => !n.read).length;
 
   const recentTransactions = monthTransactions.slice(0, 3);
   const monthLabel = getMonthLongName(selectedMonth).toLowerCase();
@@ -79,20 +71,27 @@ export function HomeScreen({ navigation }: any) {
     .map(t => Number(t.date.split('-')[2]));
   const footnote = `${formatRange(expenseDays, monthLabel)} • ${categoryBreakdown.length} categorias`;
 
-
   return (
     <Screen
       overline="CADÊ MEU DINHEIRO?"
-      title="Olá, Estudante"
+      title={`Olá, ${firstName}`}
       subtitle="Seu dinheiro, sem complicação."
       rightAction={
-        <TouchableOpacity
-          onPress={() => navigation.navigate('Notifications')}
-          style={styles.bellButton}
-        >
-          <Feather name="bell" size={18} color={colors.primary} />
-          {unreadCount > 0 && <View style={styles.bellDot} />}
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Notifications')}
+            style={styles.bellButton}
+          >
+            <Feather name="bell" size={18} color={colors.primary} />
+            {unreadCount > 0 && <View style={styles.bellDot} />}
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Profile')}
+            style={[styles.bellButton, styles.profileButton]}
+          >
+            <Feather name="user" size={18} color={colors.primary} />
+          </TouchableOpacity>
+        </View>
       }
     >
       <MonthSelector month={selectedMonth} onPrev={() => changeMonth(-1)} onNext={() => changeMonth(1)} />
@@ -109,21 +108,20 @@ export function HomeScreen({ navigation }: any) {
       <View style={styles.quickRow}>
         <TouchableOpacity
           style={styles.quickExpense}
-          onPress={() => navigation.navigate('Adicionar', { initialType: 'expense' })}
+          onPress={() => navigation.navigate('Adicionar', { initialType: 'expense', transaction: null })}
         >
           <Feather name="minus" size={16} color="#FFFFFF" />
           <Text style={styles.quickExpenseText}>Nova despesa</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.quickIncome}
-          onPress={() => navigation.navigate('Adicionar', { initialType: 'income' })}
+          onPress={() => navigation.navigate('Adicionar', { initialType: 'income', transaction: null })}
         >
           <Feather name="plus" size={16} color={colors.primaryDark} />
           <Text style={styles.quickIncomeText}>Nova receita</Text>
         </TouchableOpacity>
       </View>
 
-      {/* Seu orçamento */}
       <Card>
         <View style={styles.cardHeader}>
           <Text style={styles.cardTitle}>Seu orçamento</Text>
@@ -164,7 +162,6 @@ export function HomeScreen({ navigation }: any) {
         </View>
       </Card>
 
-      {/* Para onde foi? */}
       <Card>
         <View style={styles.cardHeader}>
           <Text style={styles.cardTitle}>Para onde foi?</Text>
@@ -182,7 +179,6 @@ export function HomeScreen({ navigation }: any) {
         <Text style={styles.cardFootnote}>{footnote}</Text>
       </Card>
 
-      {/* Últimas movimentações */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Últimas movimentações</Text>
         <TouchableOpacity onPress={() => navigation.navigate('Extrato')}>
@@ -218,6 +214,10 @@ export function HomeScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center'
+  },
   bellButton: {
     width: 40,
     height: 40,
@@ -225,6 +225,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.softPurple,
     alignItems: 'center',
     justifyContent: 'center'
+  },
+  profileButton: {
+    marginLeft: 8
   },
   bellDot: {
     width: 8,

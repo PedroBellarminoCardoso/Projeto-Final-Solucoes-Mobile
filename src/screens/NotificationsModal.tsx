@@ -5,8 +5,6 @@ import { Screen } from '../components/Screen';
 import { Card } from '../components/Card';
 import { useFinance } from '../contexts/FinanceContext';
 import { colors } from '../theme/colors';
-import { formatCurrency } from '../utils/currency';
-import { isSameMonth } from '../utils/date';
 import { fonts } from '../theme/fonts';
 
 interface NotificationItem {
@@ -18,63 +16,76 @@ interface NotificationItem {
   tone: 'amber' | 'red' | 'purple' | 'green';
   icon: string;
   meta: string;
+  read: boolean;
+  canDelete: boolean;
 }
 
 export function NotificationsScreen({ navigation }: any) {
-  const { transactions, selectedMonth, categoryBudgets, readNotifications, markAllNotificationsRead } = useFinance();
+  const {
+    notifications,
+    readNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    removeNotification
+  } = useFinance();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
-  const monthTx = transactions.filter(t => isSameMonth(t.date, selectedMonth));
-  const items: NotificationItem[] = [];
-
-  const spentByCat: Record<string, number> = {};
-  monthTx
-    .filter(t => t.type === 'expense')
-    .forEach(t => {
-      spentByCat[t.category] = (spentByCat[t.category] || 0) + t.amount;
-    });
-
-  Object.entries(categoryBudgets).forEach(([cat, limit]) => {
-    const spent = spentByCat[cat] || 0;
-    const pct = limit > 0 ? (spent / limit) * 100 : 0;
-    if (pct > 100) {
-      items.push({
-        id: `exceeded-${cat}`,
-        title: `${cat} passou do combinado`,
-        body: `Foram ${formatCurrency(spent)} para um limite de ${formatCurrency(limit)}. Que tal rever o plano?`,
+  const items: NotificationItem[] = notifications.map(n => {
+    if (n.type === 'limite_excedido') {
+      return {
+        id: n.id,
+        title: n.title,
+        body: n.message,
         actionLabel: 'Ajustar limite',
         targetTab: 'Orçamento',
         tone: 'red',
         icon: 'alert-circle',
-        meta: 'Orçamento'
-      });
-    } else if (pct >= 85) {
-      items.push({
-        id: `near-${cat}`,
-        title: `Só ${formatCurrency(Math.max(limit - spent, 0))} para ${cat.toLowerCase()}`,
-        body: `Seus gastos chegaram a ${formatCurrency(spent)} de ${formatCurrency(limit)}. Você usou ${Math.round(pct)}% do limite.`,
+        meta: 'Orçamento',
+        read: n.read || readNotifications.includes(n.id),
+        canDelete: true
+      };
+    }
+    if (n.type === 'limite_proximo') {
+      return {
+        id: n.id,
+        title: n.title,
+        body: n.message,
         actionLabel: 'Ver orçamento',
         targetTab: 'Orçamento',
         tone: 'amber',
         icon: 'alert-triangle',
-        meta: 'Atenção'
-      });
+        meta: 'Atenção',
+        read: n.read || readNotifications.includes(n.id),
+        canDelete: true
+      };
     }
+    if (n.type === 'receita_recebida') {
+      return {
+        id: n.id,
+        title: n.title,
+        body: n.message,
+        actionLabel: 'Ver no extrato',
+        targetTab: 'Extrato',
+        tone: 'green',
+        icon: 'check-circle',
+        meta: 'Receita',
+        read: n.read || readNotifications.includes(n.id),
+        canDelete: true
+      };
+    }
+    return {
+      id: n.id,
+      title: n.title,
+      body: n.message,
+      actionLabel: 'Ver orçamento',
+      targetTab: 'Orçamento',
+      tone: 'purple',
+      icon: 'bell',
+      meta: 'Dica',
+      read: n.read || readNotifications.includes(n.id),
+      canDelete: true
+    };
   });
-
-  const latestIncome = monthTx.find(t => t.type === 'income');
-  if (latestIncome) {
-    items.push({
-      id: `income-${latestIncome.id}`,
-      title: `${latestIncome.category} entrou no saldo!`,
-      body: `${formatCurrency(latestIncome.amount)} registrados em ${latestIncome.description}. Boa hora para separar suas prioridades.`,
-      actionLabel: 'Ver no extrato',
-      targetTab: 'Extrato',
-      tone: 'green',
-      icon: 'check-circle',
-      meta: 'Receita'
-    });
-  }
 
   if (items.length === 0) {
     items.push({
@@ -85,12 +96,14 @@ export function NotificationsScreen({ navigation }: any) {
       targetTab: 'Orçamento',
       tone: 'purple',
       icon: 'bell',
-      meta: 'Dica'
+      meta: 'Dica',
+      read: readNotifications.includes('welcome-tip'),
+      canDelete: false
     });
   }
 
-  const unreadCount = items.filter(i => !readNotifications.includes(i.id)).length;
-  const visibleItems = filter === 'unread' ? items.filter(i => !readNotifications.includes(i.id)) : items;
+  const unreadCount = items.filter(i => !i.read).length;
+  const visibleItems = filter === 'unread' ? items.filter(i => !i.read) : items;
 
   const toneStyles = (tone: NotificationItem['tone']) => {
     switch (tone) {
@@ -151,7 +164,7 @@ export function NotificationsScreen({ navigation }: any) {
         </Card>
       ) : (
         visibleItems.map(item => {
-          const isUnread = !readNotifications.includes(item.id);
+          const isUnread = !item.read;
           const palette = toneStyles(item.tone);
           return (
             <Card key={item.id} style={styles.notifCard}>
@@ -160,14 +173,21 @@ export function NotificationsScreen({ navigation }: any) {
               </View>
               <View style={styles.notifContent}>
                 <View style={styles.notifTopRow}>
-                  <Text style={styles.notifMeta}>{item.meta}</Text>
-                  {isUnread && <View style={styles.unreadDot} />}
+                  <View style={styles.notifMetaLeft}>
+                    <Text style={styles.notifMeta}>{item.meta}</Text>
+                    {isUnread && <View style={styles.unreadDot} />}
+                  </View>
+                  {item.canDelete && (
+                    <TouchableOpacity onPress={() => removeNotification(item.id)}>
+                      <Feather name="trash-2" size={13} color={colors.muted} />
+                    </TouchableOpacity>
+                  )}
                 </View>
                 <Text style={styles.notifTitle}>{item.title}</Text>
                 <Text style={styles.notifBody}>{item.body}</Text>
                 <TouchableOpacity
-                  onPress={() => {
-                    markAllNotificationsRead([item.id]);
+                  onPress={async () => {
+                    await markNotificationRead(item.id);
                     navigation.navigate('MainTabs', { screen: item.targetTab });
                   }}
                   style={styles.actionRow}
@@ -250,7 +270,12 @@ const styles = StyleSheet.create({
   notifTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 2
+  },
+  notifMetaLeft: {
+    flexDirection: 'row',
+    alignItems: 'center'
   },
   notifMeta: {
     fontSize: 11,
@@ -312,5 +337,5 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginTop: 12,
     fontFamily: fonts.regular
-  },
+  }
 });

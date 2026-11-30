@@ -1,31 +1,44 @@
 import React, { useRef, useState } from 'react';
-import { StyleSheet, TextInput } from 'react-native';
+import { StyleSheet, Text, TextInput } from 'react-native';
 import { AuthLayout } from '../components/AuthLayout';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { AuthInput } from '../components/AuthInput';
+import { useFinance } from '../contexts/FinanceContext';
 import { colors } from '../theme/colors';
+import { fonts } from '../theme/fonts';
 import { getEmailError, sanitizeEmail } from '../utils/validation';
 
 export function LoginScreen({ navigation }: any) {
+  const { login } = useFinance();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const passwordRef = useRef<TextInput>(null);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     const nextEmailError = getEmailError(email);
     const nextPasswordError = password.trim() ? null : 'Informe sua senha.';
 
     setEmailError(nextEmailError);
     setPasswordError(nextPasswordError);
+    setApiError(null);
 
     if (nextEmailError || nextPasswordError) {
       return;
     }
 
-    navigation.replace('MainTabs');
+    try {
+      setSubmitting(true);
+      await login(email.trim(), password);
+    } catch (err: any) {
+      setApiError(err?.message || 'Não foi possível entrar.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -46,6 +59,7 @@ export function LoginScreen({ navigation }: any) {
         onChangeText={text => {
           setEmail(sanitizeEmail(text));
           if (emailError) setEmailError(null);
+          if (apiError) setApiError(null);
         }}
         onBlur={() => {
           if (email.length > 0) {
@@ -73,6 +87,7 @@ export function LoginScreen({ navigation }: any) {
         onChangeText={text => {
           setPassword(text);
           if (passwordError) setPasswordError(null);
+          if (apiError) setApiError(null);
         }}
         placeholder="Digite sua senha"
         autoCapitalize="none"
@@ -84,9 +99,12 @@ export function LoginScreen({ navigation }: any) {
         error={passwordError}
       />
 
+      {!!apiError && <Text style={styles.apiErrorText}>{apiError}</Text>}
+
       <PrimaryButton
-        title="Entrar"
+        title={submitting ? 'Entrando...' : 'Entrar'}
         icon="log-in"
+        disabled={submitting}
         onPress={handleLogin}
         style={styles.submitButton}
       />
@@ -97,6 +115,13 @@ export function LoginScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   passwordSpacing: {
     marginTop: 14
+  },
+  apiErrorText: {
+    marginTop: 12,
+    color: colors.expense,
+    fontSize: 12.5,
+    fontFamily: fonts.semibold,
+    textAlign: 'center'
   },
   submitButton: {
     marginTop: 20,

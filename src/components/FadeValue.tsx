@@ -11,7 +11,6 @@ interface FadeValueProps {
 const FADE_OUT_MS = 150;
 const FADE_IN_MS = 220;
 
-// Mostra o valor ou a versão mascarada, com fade-out/fade-in ao alternar `hidden`.
 export function FadeValue({ value, masked, hidden, style }: FadeValueProps) {
   const opacity = useRef(new Animated.Value(1)).current;
   const [shownHidden, setShownHidden] = useState(hidden);
