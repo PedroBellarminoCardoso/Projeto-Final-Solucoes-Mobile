@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, View, ViewProps } from 'react-native';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
+import { fonts } from '../theme/fonts';
 
 interface CardProps extends ViewProps {
   title?: string;
@@ -10,6 +12,8 @@ interface CardProps extends ViewProps {
 }
 
 export function Card({ title, children, style, ...props }: CardProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={[styles.card, style]} {...props}>
       {!!title && <Text style={styles.title}>{title}</Text>}
@@ -18,7 +22,7 @@ export function Card({ title, children, style, ...props }: CardProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: 18,
@@ -29,7 +33,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
-    fontWeight: '800',
+    fontFamily: fonts.bold,
     color: colors.text,
     marginBottom: 10
   }

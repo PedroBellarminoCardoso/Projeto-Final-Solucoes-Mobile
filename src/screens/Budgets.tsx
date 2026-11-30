@@ -1,17 +1,22 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Screen } from '../components/Screen';
 import { MonthSelector } from '../components/MonthSelector';
 import { Card } from '../components/Card';
 import { useFinance } from '../contexts/FinanceContext';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { formatCurrency } from '../utils/currency';
 import { EXPENSE_CATEGORIES, getCategoryMeta } from '../utils/categories';
 import { isSameMonth } from '../utils/date';
+import { fonts } from '../theme/fonts';
 
 export function BudgetsScreen({ navigation }: any) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const {
+    categories,
     transactions,
     selectedMonth,
     changeMonth,
@@ -41,10 +46,15 @@ export function BudgetsScreen({ navigation }: any) {
   const overallPercent = monthlyLimit > 0 ? (totalSpent / monthlyLimit) * 100 : 0;
   const overallRemaining = monthlyLimit - totalSpent;
 
+  const customExpenseNames = categories
+    .filter(c => c.type === 'expense' && c.active && !c.isDefault)
+    .map(c => c.name);
+
   const categoryNames = Array.from(
     new Set([
       ...Object.keys(categoryBudgets),
-      ...EXPENSE_CATEGORIES.slice(0, 6).map(c => c.name)
+      ...EXPENSE_CATEGORIES.slice(0, 6).map(c => c.name),
+      ...customExpenseNames
     ])
   );
 
@@ -65,18 +75,30 @@ export function BudgetsScreen({ navigation }: any) {
 
   const handleSaveOverall = async () => {
     const parsed = Number(overallDraft.replace(/\./g, '').replace(',', '.'));
-    if (Number.isFinite(parsed) && parsed > 0) {
-      await updateMonthlyLimit(parsed);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      Alert.alert('Atenção', 'Informe um limite mensal maior que zero.');
+      return;
     }
-    setEditingOverall(false);
+    try {
+      await updateMonthlyLimit(parsed);
+      setEditingOverall(false);
+    } catch (err: any) {
+      Alert.alert('Erro', err?.message || 'Não foi possível salvar o limite mensal.');
+    }
   };
 
   const handleSaveCategory = async (name: string) => {
     const parsed = Number(categoryDraft.replace(/\./g, '').replace(',', '.'));
-    if (Number.isFinite(parsed) && parsed > 0) {
-      await updateCategoryBudget(name, parsed);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      Alert.alert('Atenção', 'Informe um limite maior que zero.');
+      return;
     }
-    setEditingCategory(null);
+    try {
+      await updateCategoryBudget(name, parsed);
+      setEditingCategory(null);
+    } catch (err: any) {
+      Alert.alert('Erro', err?.message || 'Não foi possível salvar o limite da categoria.');
+    }
   };
 
   const mask = (v: number) => (hideValues ? 'R$ •••' : formatCurrency(v));
@@ -90,7 +112,6 @@ export function BudgetsScreen({ navigation }: any) {
     >
       <MonthSelector month={selectedMonth} onPrev={() => changeMonth(-1)} onNext={() => changeMonth(1)} />
 
-      {/* Limite geral do mês */}
       <Card>
         <View style={styles.cardHeader}>
           <Text style={styles.caption}>Limite geral do mês</Text>
@@ -159,7 +180,6 @@ export function BudgetsScreen({ navigation }: any) {
         </View>
       </Card>
 
-      {/* Banner de atenção */}
       {!!alertCategory && (
         <View style={styles.alertBanner}>
           <Feather
@@ -271,7 +291,7 @@ export function BudgetsScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -280,7 +300,7 @@ const styles = StyleSheet.create({
   caption: {
     color: colors.muted,
     fontSize: 12.5,
-    fontWeight: '600'
+    fontFamily: fonts.bold
   },
   editLink: {
     flexDirection: 'row',
@@ -288,13 +308,13 @@ const styles = StyleSheet.create({
   },
   editLinkText: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: colors.primary,
     marginLeft: 5
   },
   mainAmount: {
     color: colors.text,
-    fontWeight: '800',
+    fontFamily: fonts.regular,
     fontSize: 28,
     marginTop: 6,
     marginBottom: 14
@@ -316,11 +336,12 @@ const styles = StyleSheet.create({
   },
   mutedSmall: {
     color: colors.muted,
-    fontSize: 12
+    fontSize: 12,
+    fontFamily: fonts.regular
   },
   percentBadge: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: fonts.regular,
     color: colors.primary
   },
   availablePill: {
@@ -335,13 +356,13 @@ const styles = StyleSheet.create({
   },
   availableLabel: {
     fontSize: 12.5,
-    color: colors.primaryDark,
-    fontWeight: '600'
+    color: colors.primaryText,
+    fontFamily: fonts.bold
   },
   availableValue: {
     fontSize: 15,
-    fontWeight: '800',
-    color: colors.primaryDark
+    fontFamily: fonts.regular,
+    color: colors.primaryText
   },
   alertBanner: {
     backgroundColor: colors.softAmber,
@@ -358,18 +379,19 @@ const styles = StyleSheet.create({
   },
   alertTitle: {
     fontSize: 13.5,
-    fontWeight: '800',
+    fontFamily: fonts.bold,
     color: colors.warning,
     marginBottom: 3
   },
   alertBody: {
     fontSize: 12,
     color: colors.textSecondary,
-    lineHeight: 17
+    lineHeight: 17,
+    fontFamily: fonts.regular
   },
   sectionTitle: {
     fontSize: 15.5,
-    fontWeight: '800',
+    fontFamily: fonts.bold,
     color: colors.text,
     marginBottom: 10
   },
@@ -398,7 +420,7 @@ const styles = StyleSheet.create({
   },
   catName: {
     fontSize: 14,
-    fontWeight: '800',
+    fontFamily: fonts.bold,
     color: colors.text
   },
   catEditBtn: {
@@ -412,21 +434,21 @@ const styles = StyleSheet.create({
   },
   catSpent: {
     fontSize: 12.5,
-    fontWeight: '700',
+    fontFamily: fonts.regular,
     color: colors.text
   },
   catLimitMuted: {
-    fontWeight: '500',
+    fontFamily: fonts.regular,
     color: colors.muted
   },
   catPct: {
     fontSize: 12.5,
-    fontWeight: '800'
+    fontFamily: fonts.regular
   },
   catStatusText: {
     fontSize: 11.5,
     color: colors.primary,
-    fontWeight: '600',
+    fontFamily: fonts.bold,
     marginTop: 7
   },
   inlineEditor: {
@@ -437,8 +459,8 @@ const styles = StyleSheet.create({
   },
   inlineEditorLabel: {
     fontSize: 11.5,
-    fontWeight: '700',
-    color: colors.primaryDark,
+    fontFamily: fonts.bold,
+    color: colors.primaryText,
     marginBottom: 8
   },
   inlineEditorRow: {
@@ -454,7 +476,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: fonts.regular,
     color: colors.text,
     marginRight: 8
   },
@@ -467,12 +489,13 @@ const styles = StyleSheet.create({
   confirmBtnText: {
     color: '#FFFFFF',
     fontSize: 12.5,
-    fontWeight: '700'
+    fontFamily: fonts.bold
   },
   bottomNote: {
     textAlign: 'center',
     fontSize: 11.5,
     color: colors.muted,
-    marginTop: 8
+    marginTop: 8,
+    fontFamily: fonts.regular
   }
 });

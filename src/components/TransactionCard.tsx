@@ -1,14 +1,18 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Transaction } from '../types/Transaction';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { formatCurrency } from '../utils/currency';
 import { getCategoryMeta } from '../utils/categories';
 import { formatShortDayMonth } from '../utils/date';
+import { FadeValue } from './FadeValue';
+import { fonts } from '../theme/fonts';
 
 interface TransactionCardProps {
   item: Transaction;
+  onEdit?: (item: Transaction) => void;
   onDelete?: (id: string) => void;
   hideValues?: boolean;
   grouped?: boolean;
@@ -17,19 +21,23 @@ interface TransactionCardProps {
 
 export function TransactionCard({
   item,
+  onEdit,
   onDelete,
   hideValues = false,
   grouped = false,
   showDivider = false
 }: TransactionCardProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const isIncome = item.type === 'income';
   const meta = getCategoryMeta(item.category);
+  const iconName = item.categoryIcon || meta.icon;
 
   return (
     <View style={[grouped ? styles.groupedRow : styles.card, showDivider && styles.dividerBottom]}>
       <View style={[styles.iconBox, { backgroundColor: isIncome ? colors.softGreen : colors.softPurple }]}>
         <Feather
-          name={meta.icon as any}
+          name={iconName as any}
           size={17}
           color={isIncome ? colors.income : colors.primary}
         />
@@ -45,21 +53,34 @@ export function TransactionCard({
       </View>
 
       <View style={styles.amountArea}>
-        <Text style={[styles.amount, { color: isIncome ? colors.income : colors.text }]}>
-          {hideValues ? '•••' : `${isIncome ? '+' : '-'} ${formatCurrency(item.amount)}`}
-        </Text>
-        {!!onDelete && (
-          <TouchableOpacity onPress={() => onDelete(item.id)} style={styles.deleteBtn}>
-            <Feather name="trash-2" size={12} color={colors.muted} />
-            <Text style={styles.delete}>Excluir</Text>
-          </TouchableOpacity>
+        <FadeValue
+          value={`${isIncome ? '+' : '-'} ${formatCurrency(item.amount)}`}
+          masked="•••"
+          hidden={hideValues}
+          style={[styles.amount, { color: isIncome ? colors.income : colors.text }]}
+        />
+        {(!!onEdit || !!onDelete) && (
+          <View style={styles.actionsRow}>
+            {!!onEdit && (
+              <TouchableOpacity onPress={() => onEdit(item)} style={styles.editBtn}>
+                <Feather name="edit-2" size={12} color={colors.primary} />
+                <Text style={styles.editText}>Editar</Text>
+              </TouchableOpacity>
+            )}
+            {!!onDelete && (
+              <TouchableOpacity onPress={() => onDelete(item.id)} style={styles.deleteBtn}>
+                <Feather name="trash-2" size={12} color={colors.muted} />
+                <Text style={styles.delete}>Excluir</Text>
+              </TouchableOpacity>
+            )}
+          </View>
         )}
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -95,29 +116,46 @@ const styles = StyleSheet.create({
   },
   name: {
     color: colors.text,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     fontSize: 13.5
   },
   meta: {
     color: colors.muted,
     fontSize: 11.5,
-    marginTop: 2
+    marginTop: 2,
+    fontFamily: fonts.regular
   },
   amountArea: {
     alignItems: 'flex-end'
   },
   amount: {
     fontSize: 13.5,
-    fontWeight: '700'
+    fontFamily: fonts.regular
   },
-  deleteBtn: {
+  actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 4
   },
+  editBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 10
+  },
+  editText: {
+    color: colors.primary,
+    fontSize: 11,
+    marginLeft: 3,
+    fontFamily: fonts.bold
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center'
+  },
   delete: {
     color: colors.muted,
     fontSize: 11,
-    marginLeft: 3
+    marginLeft: 3,
+    fontFamily: fonts.regular
   }
 });

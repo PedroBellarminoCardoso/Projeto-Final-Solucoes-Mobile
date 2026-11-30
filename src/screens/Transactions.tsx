@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -12,33 +12,62 @@ import { Feather } from '@expo/vector-icons';
 import { MonthSelector } from '../components/MonthSelector';
 import { Card } from '../components/Card';
 import { TransactionCard } from '../components/TransactionCard';
+import { ConfirmModal } from '../components/ConfirmModal';
+import { FilterResultCard } from '../components/FilterResultCard';
 import { useFinance } from '../contexts/FinanceContext';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { getTotals } from '../utils/calculations';
 import { formatCurrency } from '../utils/currency';
 import { getMonthLongName, isSameMonth } from '../utils/date';
 import { Transaction } from '../types/Transaction';
-
-type FilterType = 'all' | 'income' | 'expense';
+import { applyTransactionFilters, describeFilters, getFilterSummaryLine } from '../utils/filters';
+import { fonts } from '../theme/fonts';
 
 export function TransactionsScreen({ navigation }: any) {
-  const { transactions, removeTransaction, selectedMonth, changeMonth, hideValues } = useFinance();
-  const [filterType, setFilterType] = useState<FilterType>('all');
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const {
+    transactions,
+    removeTransaction,
+    selectedMonth,
+    changeMonth,
+    hideValues,
+    filters,
+    filtersApplied,
+    clearFilters
+  } = useFinance();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<Transaction | null>(null);
 
-  const confirmDelete = (id: string) => {
-    Alert.alert('Excluir movimentação', 'Deseja realmente excluir este registro?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Excluir', style: 'destructive', onPress: () => removeTransaction(id) }
-    ]);
+  const askDelete = (id: string) => {
+    const found = transactions.find(t => t.id === id);
+    if (found) setPendingDelete(found);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    const id = pendingDelete.id;
+    setPendingDelete(null);
+    try {
+      await removeTransaction(id);
+    } catch (err: any) {
+      Alert.alert('Erro', err?.message || 'Não foi possível excluir a movimentação.');
+    }
+  };
+
+  const handleEdit = (item: Transaction) => {
+    navigation.navigate('Adicionar', { transaction: item });
   };
 
   const monthTransactions = transactions.filter(t => isSameMonth(t.date, selectedMonth));
   const monthTotals = getTotals(monthTransactions);
 
-  const filteredTransactions = monthTransactions.filter(item => {
-    if (filterType !== 'all' && item.type !== filterType) return false;
+  const baseTransactions = filtersApplied ? applyTransactionFilters(transactions, filters) : monthTransactions;
+  const baseTotals = getTotals(baseTransactions);
+
+  const filteredTransactions = baseTransactions.filter(item => {
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
       return (
@@ -85,54 +114,69 @@ export function TransactionsScreen({ navigation }: any) {
         </View>
       )}
 
-      <MonthSelector month={selectedMonth} onPrev={() => changeMonth(-1)} onNext={() => changeMonth(1)} />
-
-      <Card>
-        <View style={styles.summaryTopRow}>
-          <View style={styles.summaryCol}>
-            <Text style={styles.summaryLabelGreen}>↙ Receitas</Text>
-            <Text style={styles.summaryValue}>{mask(monthTotals.income)}</Text>
-          </View>
-          <View style={styles.summaryCol}>
-            <Text style={styles.summaryLabelRed}>↗ Despesas</Text>
-            <Text style={styles.summaryValue}>{mask(monthTotals.expenses)}</Text>
-          </View>
-        </View>
-        <View style={styles.summaryDivider} />
-        <View style={styles.summaryBottomRow}>
-          <Text style={styles.summaryMeta}>
-            Resultado de {getMonthLongName(selectedMonth).toLowerCase()}
-          </Text>
-          <Text style={[styles.summaryResult, monthTotals.balance < 0 && { color: colors.expense }]}>
-            {monthTotals.balance >= 0 ? '+ ' : ''}
-            {mask(monthTotals.balance)}
-          </Text>
-        </View>
-      </Card>
-
-      <View style={styles.chipsRow}>
-        {(
-          [
-            { key: 'all', label: 'Todos' },
-            { key: 'income', label: 'Receitas' },
-            { key: 'expense', label: 'Despesas' }
-          ] as { key: FilterType; label: string }[]
-        ).map(chip => {
-          const active = filterType === chip.key;
-          return (
+      {filtersApplied ? (
+        <View>
+          <FilterResultCard
+            count={baseTransactions.length}
+            summary={getFilterSummaryLine(filters.type, baseTotals, mask)}
+            description={describeFilters(filters)}
+          />
+          <View style={styles.filterActions}>
             <TouchableOpacity
-              key={chip.key}
-              onPress={() => setFilterType(chip.key)}
-              style={[styles.chip, active && styles.chipActive]}
+              onPress={() => navigation.navigate('FilterTransactions')}
+              style={[styles.filterActionButton, styles.filterActionPrimary]}
             >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{chip.label}</Text>
+              <Feather name="sliders" size={15} color={colors.primary} />
+              <Text style={styles.filterActionPrimaryText}>Editar filtros</Text>
             </TouchableOpacity>
-          );
-        })}
-      </View>
+            <TouchableOpacity onPress={clearFilters} style={styles.filterActionButton}>
+              <Feather name="x" size={15} color={colors.muted} />
+              <Text style={styles.filterActionText}>Limpar filtros</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : (
+        <View>
+          <MonthSelector month={selectedMonth} onPrev={() => changeMonth(-1)} onNext={() => changeMonth(1)} />
+
+          <Card>
+            <View style={styles.summaryTopRow}>
+              <View style={styles.summaryCol}>
+                <Text style={styles.summaryLabelGreen}>↙ Receitas</Text>
+                <Text style={styles.summaryValue}>{mask(monthTotals.income)}</Text>
+              </View>
+              <View style={styles.summaryCol}>
+                <Text style={styles.summaryLabelRed}>↗ Despesas</Text>
+                <Text style={styles.summaryValue}>{mask(monthTotals.expenses)}</Text>
+              </View>
+            </View>
+            <View style={styles.summaryDivider} />
+            <View style={styles.summaryBottomRow}>
+              <Text style={styles.summaryMeta}>
+                Resultado de {getMonthLongName(selectedMonth).toLowerCase()}
+              </Text>
+              <Text style={[styles.summaryResult, monthTotals.balance < 0 && { color: colors.expense }]}>
+                {monthTotals.balance >= 0 ? '+ ' : ''}
+                {mask(monthTotals.balance)}
+              </Text>
+            </View>
+          </Card>
+
+          <TouchableOpacity
+            onPress={() => navigation.navigate('FilterTransactions')}
+            style={styles.filterButton}
+          >
+            <Feather name="sliders" size={16} color={colors.primary} />
+            <Text style={styles.filterButtonText}>Filtrar extrato</Text>
+            <Feather name="chevron-right" size={16} color={colors.muted} />
+          </TouchableOpacity>
+        </View>
+      )}
 
       <View style={styles.listHeader}>
-        <Text style={styles.listTitle}>{getMonthLongName(selectedMonth)}, até agora</Text>
+        <Text style={styles.listTitle}>
+          {filtersApplied ? 'Resultado do filtro' : `${getMonthLongName(selectedMonth)}, até agora`}
+        </Text>
         <Text style={styles.listCount}>
           {filteredTransactions.length} {filteredTransactions.length === 1 ? 'lançamento' : 'lançamentos'}
         </Text>
@@ -157,34 +201,48 @@ export function TransactionsScreen({ navigation }: any) {
   };
 
   return (
-    <FlatList<Transaction>
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      data={filteredTransactions}
-      keyExtractor={item => item.id}
-      ListHeaderComponent={renderHeader}
-      ListFooterComponent={renderFooter}
-      ListEmptyComponent={
-        <Card style={styles.emptyCard}>
-          <Feather name="inbox" size={26} color={colors.primary} />
-          <Text style={styles.emptyTitle}>Nenhum lançamento encontrado</Text>
-          <Text style={styles.emptySubtitle}>
-            Suas receitas e despesas filtradas aparecerão aqui.
-          </Text>
-        </Card>
-      }
-      renderItem={({ item }) => (
-        <TransactionCard
-          item={item}
-          onDelete={confirmDelete}
-          hideValues={hideValues}
-        />
-      )}
-    />
+    <>
+      <FlatList<Transaction>
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        data={filteredTransactions}
+        keyExtractor={item => item.id}
+        ListHeaderComponent={renderHeader}
+        ListFooterComponent={renderFooter}
+        ListEmptyComponent={
+          <Card style={styles.emptyCard}>
+            <Feather name="inbox" size={26} color={colors.primary} />
+            <Text style={styles.emptyTitle}>Nenhum lançamento encontrado</Text>
+            <Text style={styles.emptySubtitle}>
+              Suas receitas e despesas filtradas aparecerão aqui.
+            </Text>
+          </Card>
+        }
+        renderItem={({ item }) => (
+          <TransactionCard
+            item={item}
+            onEdit={handleEdit}
+            onDelete={askDelete}
+            hideValues={hideValues}
+          />
+        )}
+      />
+      <ConfirmModal
+        visible={!!pendingDelete}
+        title="Excluir lançamento?"
+        message={
+          pendingDelete
+            ? `Tem certeza que deseja excluir "${pendingDelete.description}" (${pendingDelete.type === 'income' ? 'receita' : 'despesa'} de ${formatCurrency(pendingDelete.amount)})? Essa ação não pode ser desfeita.`
+            : ''
+        }
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
+    </>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background
@@ -214,13 +272,14 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 23,
-    fontWeight: '800',
+    fontFamily: fonts.bold,
     color: colors.text
   },
   subtitle: {
     fontSize: 13,
     color: colors.muted,
-    marginTop: 2
+    marginTop: 2,
+    fontFamily: fonts.regular
   },
   searchButton: {
     width: 38,
@@ -245,7 +304,8 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13.5,
     color: colors.text,
-    marginLeft: 8
+    marginLeft: 8,
+    fontFamily: fonts.regular
   },
   summaryTopRow: {
     flexDirection: 'row'
@@ -255,19 +315,19 @@ const styles = StyleSheet.create({
   },
   summaryLabelGreen: {
     fontSize: 11.5,
-    fontWeight: '600',
+    fontFamily: fonts.regular,
     color: colors.income,
     marginBottom: 4
   },
   summaryLabelRed: {
     fontSize: 11.5,
-    fontWeight: '600',
+    fontFamily: fonts.regular,
     color: colors.expense,
     marginBottom: 4
   },
   summaryValue: {
     fontSize: 17,
-    fontWeight: '800',
+    fontFamily: fonts.regular,
     color: colors.text
   },
   summaryDivider: {
@@ -282,38 +342,63 @@ const styles = StyleSheet.create({
   },
   summaryMeta: {
     fontSize: 12,
-    color: colors.muted
+    color: colors.muted,
+    fontFamily: fonts.regular
   },
   summaryResult: {
     fontSize: 13.5,
-    fontWeight: '800',
+    fontFamily: fonts.regular,
     color: colors.primary
   },
-  chipsRow: {
+  filterButton: {
     flexDirection: 'row',
-    marginBottom: 14
-  },
-  chip: {
+    alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: 14,
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 12,
+    marginBottom: 14
+  },
+  filterButtonText: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 13.5,
+    fontFamily: fonts.bold,
+    color: colors.text
+  },
+  filterActions: {
+    flexDirection: 'row',
+    marginBottom: 14
+  },
+  filterActionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     marginRight: 8
   },
-  chipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary
+  filterActionPrimary: {
+    borderColor: colors.primary,
+    backgroundColor: colors.softPurple
   },
-  chipText: {
+  filterActionText: {
+    marginLeft: 6,
     fontSize: 12.5,
-    fontWeight: '600',
+    fontFamily: fonts.bold,
     color: colors.textSecondary
   },
-  chipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700'
+  filterActionPrimaryText: {
+    marginLeft: 6,
+    fontSize: 12.5,
+    fontFamily: fonts.bold,
+    color: colors.primaryText
   },
   listHeader: {
     flexDirection: 'row',
@@ -323,12 +408,12 @@ const styles = StyleSheet.create({
   },
   listTitle: {
     fontSize: 14.5,
-    fontWeight: '800',
+    fontFamily: fonts.bold,
     color: colors.text
   },
   listCount: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: fonts.regular,
     color: colors.primary
   },
   emptyCard: {
@@ -338,14 +423,15 @@ const styles = StyleSheet.create({
   emptyTitle: {
     marginTop: 10,
     fontSize: 15,
-    fontWeight: '800',
+    fontFamily: fonts.bold,
     color: colors.text
   },
   emptySubtitle: {
     marginTop: 5,
     fontSize: 12.5,
     color: colors.muted,
-    textAlign: 'center'
+    textAlign: 'center',
+    fontFamily: fonts.regular
   },
   footerSummary: {
     backgroundColor: colors.softPurple,
@@ -361,16 +447,17 @@ const styles = StyleSheet.create({
   },
   footerMuted: {
     fontSize: 12,
-    color: colors.muted
+    color: colors.muted,
+    fontFamily: fonts.regular
   },
   footerPurpleLabel: {
     fontSize: 13,
-    fontWeight: '700',
-    color: colors.primaryDark
+    fontFamily: fonts.bold,
+    color: colors.primaryText
   },
   footerPurpleValue: {
     fontSize: 14.5,
-    fontWeight: '800',
-    color: colors.primaryDark
+    fontFamily: fonts.regular,
+    color: colors.primaryText
   }
 });

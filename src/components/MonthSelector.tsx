@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { currentMonthLabel } from '../utils/date';
+import { fonts } from '../theme/fonts';
 
 interface MonthSelectorProps {
   month: Date;
@@ -11,6 +13,8 @@ interface MonthSelectorProps {
 }
 
 export function MonthSelector({ month, onPrev, onNext }: MonthSelectorProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.container}>
       <TouchableOpacity onPress={onPrev} style={styles.arrowButton}>
@@ -27,7 +31,7 @@ export function MonthSelector({ month, onPrev, onNext }: MonthSelectorProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -56,7 +60,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: fonts.bold,
     color: colors.text
   }
 });

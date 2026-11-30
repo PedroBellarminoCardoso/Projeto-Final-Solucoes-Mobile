@@ -13,6 +13,10 @@
     },
     "ios": {
       "bundleIdentifier": "com.exemplo.cademeudinheiro"
-    }
+    },
+    "plugins": [
+      "expo-font",
+      "expo-sqlite"
+    ]
   }
 }

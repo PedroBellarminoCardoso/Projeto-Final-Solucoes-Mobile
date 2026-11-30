@@ -1,17 +1,22 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Screen } from '../components/Screen';
 import { MonthSelector } from '../components/MonthSelector';
 import { Card } from '../components/Card';
+import { ExpenseDonut } from '../components/ExpenseDonut';
 import { useFinance } from '../contexts/FinanceContext';
 import { getTotals } from '../utils/calculations';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { formatCurrency } from '../utils/currency';
 import { getCategoryMeta } from '../utils/categories';
 import { getMonthLongName, getMonthShortName, isSameMonth, shiftMonth } from '../utils/date';
+import { fonts } from '../theme/fonts';
 
 export function ReportsScreen({ navigation }: any) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { transactions, selectedMonth, changeMonth, hideValues } = useFinance();
 
   const monthTransactions = transactions.filter(t => isSameMonth(t.date, selectedMonth));
@@ -61,7 +66,6 @@ export function ReportsScreen({ navigation }: any) {
     >
       <MonthSelector month={selectedMonth} onPrev={() => changeMonth(-1)} onNext={() => changeMonth(1)} />
 
-      {/* Card roxo resumo */}
       <View style={styles.heroCard}>
         <View style={styles.heroHeader}>
           <Text style={styles.heroOverline}>Seu mês em uma conta</Text>
@@ -78,31 +82,12 @@ export function ReportsScreen({ navigation }: any) {
         </Text>
       </View>
 
-      {/* Distribuição dos gastos */}
       <Card title="Distribuição dos gastos">
         {categoryEntries.length === 0 ? (
           <Text style={styles.emptyText}>Ainda não há despesas neste mês para analisar.</Text>
         ) : (
           <View>
-            {categoryEntries.map(slice => {
-              const pct = totals.expenses > 0 ? (slice.value / totals.expenses) * 100 : 0;
-              return (
-                <View key={slice.label} style={styles.distRow}>
-                  <View style={styles.distLabelRow}>
-                    <View style={styles.legendLeft}>
-                      <View style={[styles.legendDot, { backgroundColor: slice.color }]} />
-                      <Text style={styles.legendName}>{slice.label}</Text>
-                    </View>
-                    <Text style={styles.legendPct}>
-                      {mask(slice.value)} ({pct.toFixed(1).replace('.', ',')}%)
-                    </Text>
-                  </View>
-                  <View style={styles.track}>
-                    <View style={[styles.fill, { width: `${pct}%`, backgroundColor: slice.color }]} />
-                  </View>
-                </View>
-              );
-            })}
+            <ExpenseDonut slices={categoryEntries} total={totals.expenses} hidden={hideValues} />
 
             {!!topCategory && (
               <View style={styles.highlightPill}>
@@ -127,7 +112,6 @@ export function ReportsScreen({ navigation }: any) {
         )}
       </Card>
 
-      {/* Seu ritmo nos meses */}
       <Card title="Seu ritmo nos meses">
         <View style={styles.rhythmLegendRow}>
           <View style={styles.rhythmLegendItem}>
@@ -173,7 +157,6 @@ export function ReportsScreen({ navigation }: any) {
         </View>
       </Card>
 
-      {/* Insights */}
       <Text style={styles.insightsHeading}>O que os números contam</Text>
 
       <View style={styles.insightPurpleCard}>
@@ -213,7 +196,7 @@ export function ReportsScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   heroCard: {
     backgroundColor: colors.primary,
     borderRadius: 20,
@@ -228,7 +211,7 @@ const styles = StyleSheet.create({
   heroOverline: {
     color: '#E6DCFF',
     fontSize: 12.5,
-    fontWeight: '600'
+    fontFamily: fonts.bold
   },
   heroBadge: {
     width: 30,
@@ -241,56 +224,25 @@ const styles = StyleSheet.create({
   heroValue: {
     color: '#FFFFFF',
     fontSize: 29,
-    fontWeight: '800',
+    fontFamily: fonts.semibold,
     marginTop: 6,
     marginBottom: 4
   },
   heroFormula: {
     color: '#DFD2FF',
-    fontSize: 12
+    fontSize: 12,
+    fontFamily: fonts.regular
   },
   emptyText: {
     color: colors.muted,
-    fontSize: 13
-  },
-  distRow: {
-    marginBottom: 12
-  },
-  distLabelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 5
-  },
-  legendLeft: {
-    flexDirection: 'row',
-    alignItems: 'center'
+    fontSize: 13,
+    fontFamily: fonts.regular
   },
   legendDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
     marginRight: 7
-  },
-  legendName: {
-    fontSize: 12.5,
-    color: colors.textSecondary,
-    fontWeight: '600'
-  },
-  legendPct: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.text
-  },
-  track: {
-    height: 7,
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 6,
-    overflow: 'hidden'
-  },
-  fill: {
-    height: 7,
-    borderRadius: 6
   },
   highlightPill: {
     marginTop: 6,
@@ -314,13 +266,14 @@ const styles = StyleSheet.create({
   },
   highlightTitle: {
     fontSize: 12.5,
-    fontWeight: '800',
-    color: colors.primaryDark
+    fontFamily: fonts.bold,
+    color: colors.primaryText
   },
   highlightSub: {
     fontSize: 11.5,
     color: colors.muted,
-    marginTop: 1
+    marginTop: 1,
+    fontFamily: fonts.regular
   },
   rhythmLegendRow: {
     flexDirection: 'row',
@@ -334,7 +287,7 @@ const styles = StyleSheet.create({
   rhythmLegendText: {
     fontSize: 12,
     color: colors.textSecondary,
-    fontWeight: '600'
+    fontFamily: fonts.bold
   },
   rhythmSummaryBox: {
     backgroundColor: colors.softPurple,
@@ -348,13 +301,13 @@ const styles = StyleSheet.create({
   },
   rhythmSummaryOverline: {
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: fonts.regular,
     color: colors.primary,
     marginBottom: 2
   },
   rhythmSummaryValue: {
     fontSize: 15,
-    fontWeight: '800',
+    fontFamily: fonts.regular,
     color: colors.text
   },
   barChartContainer: {
@@ -385,15 +338,15 @@ const styles = StyleSheet.create({
   barMonthLabel: {
     fontSize: 11.5,
     color: colors.muted,
-    fontWeight: '600'
+    fontFamily: fonts.bold
   },
   barMonthLabelActive: {
     color: colors.primary,
-    fontWeight: '800'
+    fontFamily: fonts.bold
   },
   insightsHeading: {
     fontSize: 15,
-    fontWeight: '800',
+    fontFamily: fonts.bold,
     color: colors.text,
     marginTop: 4,
     marginBottom: 10
@@ -426,19 +379,20 @@ const styles = StyleSheet.create({
   },
   insightTitlePurple: {
     fontSize: 13.5,
-    fontWeight: '800',
-    color: colors.primaryDark,
+    fontFamily: fonts.bold,
+    color: colors.primaryText,
     marginBottom: 3
   },
   insightTitleAmber: {
     fontSize: 13.5,
-    fontWeight: '800',
+    fontFamily: fonts.bold,
     color: colors.warning,
     marginBottom: 3
   },
   insightDesc: {
     fontSize: 12,
     color: colors.textSecondary,
-    lineHeight: 17
+    lineHeight: 17,
+    fontFamily: fonts.regular
   }
 });
