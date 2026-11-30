@@ -65,9 +65,9 @@ O aplicativo oferecerá uma interface simples e intuitiva para registrar receita
 - **Mobile:** React Native com Expo (SDK 54), React 19 e TypeScript.
 - **Navegação:** React Navigation (stack e abas inferiores).
 - **Front-end:** interfaces e experiência do usuário feitas com componentes React Native, ícones Feather (`@expo/vector-icons`), fonte Inter (`@expo-google-fonts/inter`) e gráficos com `react-native-svg`.
-- **Armazenamento:** AsyncStorage (`@react-native-async-storage/async-storage`) para guardar os dados no aparelho.
-- **Banco de dados:** protótipo do modelo em PostgreSQL na pasta `bancoprototipo/`, ainda não integrado ao app.
-- **Back-end:** ainda não integrado ao app; por enquanto os dados ficam apenas no dispositivo.
+- **Armazenamento local:** AsyncStorage (`@react-native-async-storage/async-storage`) para guardar preferências e dados no aparelho.
+- **Back-end:** API para processamento e gerenciamento das informações.
+- **Banco de dados:** PostgreSQL, com o modelo na pasta `bancoprototipo/`.
 - **Versionamento:** Git e GitHub.
 - **Metodologia ágil:** Scrum.
 
