@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, TouchableOpacityProps } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { fonts } from '../theme/fonts';
 
 interface PrimaryButtonProps extends TouchableOpacityProps {
@@ -19,6 +20,8 @@ export function PrimaryButton({
   style,
   ...props
 }: PrimaryButtonProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <TouchableOpacity
       disabled={disabled}
@@ -32,7 +35,7 @@ export function PrimaryButton({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   button: {
     backgroundColor: colors.primary,
     paddingVertical: 15,

@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Screen } from '../components/Screen';
 import { MonthSelector } from '../components/MonthSelector';
 import { Card } from '../components/Card';
 import { useFinance } from '../contexts/FinanceContext';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { formatCurrency } from '../utils/currency';
 import { EXPENSE_CATEGORIES, getCategoryMeta } from '../utils/categories';
 import { isSameMonth } from '../utils/date';
 import { fonts } from '../theme/fonts';
 
 export function BudgetsScreen({ navigation }: any) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const {
     categories,
     transactions,
@@ -288,7 +291,7 @@ export function BudgetsScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -353,13 +356,13 @@ const styles = StyleSheet.create({
   },
   availableLabel: {
     fontSize: 12.5,
-    color: colors.primaryDark,
+    color: colors.primaryText,
     fontFamily: fonts.bold
   },
   availableValue: {
     fontSize: 15,
     fontFamily: fonts.regular,
-    color: colors.primaryDark
+    color: colors.primaryText
   },
   alertBanner: {
     backgroundColor: colors.softAmber,
@@ -457,7 +460,7 @@ const styles = StyleSheet.create({
   inlineEditorLabel: {
     fontSize: 11.5,
     fontFamily: fonts.bold,
-    color: colors.primaryDark,
+    color: colors.primaryText,
     marginBottom: 8
   },
   inlineEditorRow: {

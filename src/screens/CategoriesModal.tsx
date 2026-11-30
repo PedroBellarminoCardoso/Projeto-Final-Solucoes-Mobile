@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Screen } from '../components/Screen';
@@ -8,7 +8,8 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { useFinance } from '../contexts/FinanceContext';
 import { Category } from '../types/Category';
 import { TransactionType } from '../types/Transaction';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { formatCurrency } from '../utils/currency';
 import { getCategoryMeta } from '../utils/categories';
 import { isSameMonth } from '../utils/date';
@@ -18,6 +19,8 @@ const ICON_OPTIONS = ['tag', 'shopping-bag', 'coffee', 'book', 'gift', 'smartpho
 const COLOR_OPTIONS = ['#6D38E8', '#9B76F2', '#4C9990', '#E4B15B', '#D96B6B', '#1C9B68'];
 
 export function CategoriesScreen({ navigation }: any) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const {
     categories: allCategories,
     addCategory,
@@ -28,7 +31,6 @@ export function CategoriesScreen({ navigation }: any) {
     changeMonth,
     hideValues
   } = useFinance();
-
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingCat, setEditingCat] = useState<Category | null>(null);
@@ -320,7 +322,7 @@ export function CategoriesScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   plusButton: {
     width: 38,
     height: 38,
@@ -533,7 +535,7 @@ const styles = StyleSheet.create({
   expandedAvg: {
     fontSize: 11.5,
     fontFamily: fonts.regular,
-    color: colors.primaryDark
+    color: colors.primaryText
   },
   customSection: {
     marginTop: 12

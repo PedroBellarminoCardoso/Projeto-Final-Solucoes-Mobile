@@ -25,6 +25,7 @@ import {
   registerDynamicCategories
 } from '../utils/categories';
 import { shiftMonth } from '../utils/date';
+import { getDefaultFilters, isDefaultFilters, TransactionFilters } from '../utils/filters';
 
 interface FinanceContextValue {
   user: User | null;
@@ -59,6 +60,10 @@ interface FinanceContextValue {
   removeNotification: (id: string) => Promise<void>;
   hideValues: boolean;
   toggleHideValues: () => Promise<void>;
+  filters: TransactionFilters;
+  filtersApplied: boolean;
+  applyFilters: (next: TransactionFilters) => void;
+  clearFilters: () => void;
   refreshData: () => Promise<void>;
 }
 
@@ -101,6 +106,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [readNotifications, setReadNotifications] = useState<string[]>([]);
   const [hideValues, setHideValues] = useState(false);
+  const [filters, setFilters] = useState<TransactionFilters>(() => getDefaultFilters());
+  const [filtersApplied, setFiltersApplied] = useState(false);
 
   const applyBudgetResponse = useCallback((budget: Awaited<ReturnType<typeof budgetApi.getMonthly>>) => {
     const map: Record<string, number> = {};
@@ -208,6 +215,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     setTransactions([]);
     setNotifications([]);
     setReadNotifications([]);
+    setFilters(getDefaultFilters());
+    setFiltersApplied(false);
     setCategoryBudgets(DEFAULT_CATEGORY_BUDGETS);
     setMonthlyLimit(Object.values(DEFAULT_CATEGORY_BUDGETS).reduce((sum, v) => sum + v, 0));
     await clearAuthSession();
@@ -330,6 +339,16 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const applyFilters = (next: TransactionFilters) => {
+    setFilters(next);
+    setFiltersApplied(!isDefaultFilters(next));
+  };
+
+  const clearFilters = () => {
+    setFilters(getDefaultFilters());
+    setFiltersApplied(false);
+  };
+
   return (
     <FinanceContext.Provider
       value={{
@@ -362,6 +381,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         removeNotification,
         hideValues,
         toggleHideValues,
+        filters,
+        filtersApplied,
+        applyFilters,
+        clearFilters,
         refreshData
       }}
     >

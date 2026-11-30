@@ -8,6 +8,8 @@ const BUDGETS_KEY = '@cade-meu-dinheiro/budgets';
 const MONTHLY_LIMIT_KEY = '@cade-meu-dinheiro/monthly-limit';
 const AUTH_TOKEN_KEY = '@cade-meu-dinheiro/auth-token';
 const AUTH_USER_KEY = '@cade-meu-dinheiro/auth-user';
+const DARK_MODE_KEY = '@cade-meu-dinheiro/dark-mode';
+const NOTIFICATIONS_ENABLED_KEY = '@cade-meu-dinheiro/notifications-enabled';
 
 export async function loadAuthSession(): Promise<{ token: string | null; user: User | null }> {
   try {
@@ -95,4 +97,40 @@ export async function saveMonthlyLimit(limit: number): Promise<void> {
   try {
     await AsyncStorage.setItem(MONTHLY_LIMIT_KEY, String(limit));
   } catch {}
+}
+
+export async function loadDarkMode(): Promise<boolean> {
+  try {
+    const value = await AsyncStorage.getItem(DARK_MODE_KEY);
+    return value === 'true';
+  } catch (e) {
+    console.log('Erro ao carregar modo escuro:', e);
+    return false;
+  }
+}
+
+export async function saveDarkMode(enabled: boolean): Promise<void> {
+  try {
+    await AsyncStorage.setItem(DARK_MODE_KEY, String(enabled));
+  } catch (e) {
+    console.log('Erro ao salvar modo escuro:', e);
+  }
+}
+
+export async function loadNotificationsEnabled(): Promise<boolean> {
+  try {
+    const value = await AsyncStorage.getItem(NOTIFICATIONS_ENABLED_KEY);
+    return value === null ? true : value === 'true';
+  } catch (e) {
+    console.log('Erro ao carregar preferência de notificações:', e);
+    return true;
+  }
+}
+
+export async function saveNotificationsEnabled(enabled: boolean): Promise<void> {
+  try {
+    await AsyncStorage.setItem(NOTIFICATIONS_ENABLED_KEY, String(enabled));
+  } catch (e) {
+    console.log('Erro ao salvar preferência de notificações:', e);
+  }
 }

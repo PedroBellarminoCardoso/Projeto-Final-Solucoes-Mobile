@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Transaction } from '../types/Transaction';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { formatCurrency } from '../utils/currency';
 import { getCategoryMeta } from '../utils/categories';
 import { formatShortDayMonth } from '../utils/date';
@@ -26,6 +27,8 @@ export function TransactionCard({
   grouped = false,
   showDivider = false
 }: TransactionCardProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const isIncome = item.type === 'income';
   const meta = getCategoryMeta(item.category);
   const iconName = item.categoryIcon || meta.icon;
@@ -77,7 +80,7 @@ export function TransactionCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,15 +1,18 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput } from 'react-native';
 import { AuthLayout } from '../components/AuthLayout';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { AuthInput } from '../components/AuthInput';
 import { useFinance } from '../contexts/FinanceContext';
-import { colors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
+import { ThemeColors } from '../theme/colors';
 import { fonts } from '../theme/fonts';
 import { getEmailError, sanitizeEmail } from '../utils/validation';
 
 export function CadastroScreen({ navigation }: any) {
   const { register } = useFinance();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -176,7 +179,7 @@ export function CadastroScreen({ navigation }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   fieldSpacing: {
     marginTop: 14
   },

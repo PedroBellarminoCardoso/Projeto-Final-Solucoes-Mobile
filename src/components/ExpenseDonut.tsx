@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { fonts } from '../theme/fonts';
 import { FadeValue } from './FadeValue';
 
@@ -25,6 +26,8 @@ function formatWholeCurrency(value: number): string {
 }
 
 export function ExpenseDonut({ slices, total, hidden }: ExpenseDonutProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const radius = (SIZE - STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
 
@@ -91,7 +94,7 @@ export function ExpenseDonut({ slices, total, hidden }: ExpenseDonutProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',

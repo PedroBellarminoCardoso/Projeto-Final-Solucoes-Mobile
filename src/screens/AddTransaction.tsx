@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Screen } from '../components/Screen';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { useFinance } from '../contexts/FinanceContext';
 import { Transaction, TransactionType } from '../types/Transaction';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../utils/categories';
 import { formatSlashDate, parseSlashDateToIso } from '../utils/date';
 import { fonts } from '../theme/fonts';
@@ -19,6 +20,8 @@ interface FormState {
 }
 
 export function AddTransactionScreen({ navigation, route }: any) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { categories, addTransaction, updateTransaction } = useFinance();
   const editingTx: Transaction | null = route?.params?.transaction || null;
   const routeType: TransactionType = editingTx?.type || route?.params?.initialType || 'expense';
@@ -265,7 +268,7 @@ export function AddTransactionScreen({ navigation, route }: any) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   closeButton: {
     width: 36,
     height: 36,
@@ -318,7 +321,7 @@ const styles = StyleSheet.create({
     marginBottom: 6
   },
   promptExpense: {
-    color: colors.primaryDark
+    color: colors.primaryText
   },
   promptIncome: {
     color: colors.incomeDark
@@ -394,7 +397,7 @@ const styles = StyleSheet.create({
     marginTop: 6
   },
   categoryLabelSelected: {
-    color: colors.primaryDark,
+    color: colors.primaryText,
     fontFamily: fonts.bold
   },
   input: {

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { colors } from '../theme/colors';
+import { ThemeColors } from '../theme/colors';
+import { useTheme } from '../contexts/SettingsContext';
 
 interface AppLogoProps {
   size?: number;
@@ -9,6 +10,8 @@ interface AppLogoProps {
 
 
 export function AppLogo({ size = 50 }: AppLogoProps) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const radius = Math.round(size * 0.24);
 
   return (
@@ -37,7 +40,7 @@ export function AppLogo({ size = 50 }: AppLogoProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     backgroundColor: colors.primary,
     overflow: 'hidden',
