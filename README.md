@@ -78,7 +78,7 @@ Desenvolver um MVP funcional que ofereça os recursos essenciais para o controle
 
  ## Modelo do Banco
 
- <img width="1294" height="714" alt="Modelo Físico" src="https://github.com/user-attachments/assets/c3f6bef1-1c5e-4db7-bda0-59fa5d42b1f5" />
+<img width="1160" height="881" alt="Modelo Físico (1)" src="https://github.com/user-attachments/assets/a395a743-e022-44dd-ab50-f67f6c61a76e" />
 
 ## Status do Projeto
 
