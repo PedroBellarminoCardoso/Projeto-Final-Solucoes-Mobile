@@ -14,6 +14,7 @@ Aplicativo mobile de controle financeiro pessoal desenvolvido como projeto final
 - [Funcionalidades](#funcionalidades)
 - [Tecnologias Previstas](#tecnologias-previstas)
 - [Objetivo](#objetivo)
+- [Modelo do Banco](#modelo-do-banco).
 - [Status do Projeto](#status-do-projeto)
 
 ---
@@ -74,6 +75,10 @@ O aplicativo oferecerá uma interface simples e intuitiva para registrar receita
 ## Objetivo
 
 Desenvolver um MVP funcional que ofereça os recursos essenciais para o controle financeiro pessoal, priorizando a usabilidade, a segurança dos dados e a integração entre as diferentes tecnologias utilizadas.
+
+ ## Modelo do Banco
+
+ <img width="1294" height="714" alt="Modelo Físico" src="https://github.com/user-attachments/assets/c3f6bef1-1c5e-4db7-bda0-59fa5d42b1f5" />
 
 ## Status do Projeto
 
